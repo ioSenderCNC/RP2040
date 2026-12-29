@@ -1,7 +1,8 @@
 # Build the RP23U5XBB firmware and publish it as a GitHub PRE-RELEASE.
 #
 # One immutable release per build, tag fw-<short sha>. The body's first line is drv:<branch>@<short sha>,
-# which ioSender compares with the [BUILD:...] stamp in the board's own $I. One .uf2 asset.
+# which ioSender compares with the [BUILD:...] stamp in the board's own $I, and its second line names the
+# oldest ioSender the build works with. One .uf2 asset.
 #
 # Pre-release on purpose: beta copies of ioSender look at pre-releases, released copies only at the latest
 # full release. Clear the pre-release box on GitHub to offer a build to everyone.
@@ -88,10 +89,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ steps.stamp.outputs.sha }}
         run: |
+          # From the image. Builds from before the stamp carried it all need 3.0.
+          ios=$(grep -aoE ' ios:[0-9]+\.[0-9]+' build/grblHAL.bin | head -1) || true
+          ios=${ios:- ios:3.0}
           prev=$(gh release list --limit 1 --json tagName --jq '.[0].tagName // ""')
           prev=${prev#fw-}
           {
             echo "drv:master@$SHA"
+            echo "Needs ioSender ${ios# ios:} or later."
             echo
             if [ -n "$prev" ] && git merge-base --is-ancestor "$prev" HEAD; then
               echo "Changes since $prev:"
