@@ -207,6 +207,9 @@ target_compile_definitions(grblHAL PUBLIC LITTLEFS_ENABLE=2)
 # version=1.1f is the frozen grbl-dialect string upstream's grbl.h carried.
 target_compile_definitions(grblHAL PUBLIC GRBL_BUILD=0)
 target_compile_definitions(grblHAL PUBLIC "GRBL_VERSION=\"1.1f\"")
+# lwIP 2.2 (SDK 2.1.1) dropped the TTL argument from the mDNS calls; Plugin_networking still passes it
+# unless MDNS_TTL is defined.
+target_compile_definitions(grblHAL PUBLIC "MDNS_TTL=")
 
 if(ADD_WIFI)
     target_compile_definitions(grblHAL PUBLIC WIFI_ENABLE=1)
