@@ -48,7 +48,9 @@ endfunction()
 # at a tip, else a tag/sha); if describe already resolved to the sha, don't repeat it.
 function(git_ref dir out_var)
     set(GIT_CWD ${dir})
-    run_git(name describe --all --always --dirty)
+    # Not the fw-<sha> release tags: describe prefers a tag to a branch, and a stamp without
+    # <branch>@<sha> is one ioSender cannot compare.
+    run_git(name describe --all --always --dirty --exclude "fw-*")
     string(REPLACE "heads/" "" name "${name}")
     string(REPLACE "remotes/" "" name "${name}")
     run_git(sha rev-parse --short HEAD)

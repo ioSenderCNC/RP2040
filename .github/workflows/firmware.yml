@@ -1,0 +1,102 @@
+# Build the RP23U5XBB firmware and publish it as a GitHub PRE-RELEASE.
+#
+# One immutable release per build, tag fw-<short sha>. The body's first line is drv:<branch>@<short sha>,
+# which ioSender compares with the [BUILD:...] stamp in the board's own $I. One .uf2 asset.
+#
+# Pre-release on purpose: beta copies of ioSender look at pre-releases, released copies only at the latest
+# full release. Clear the pre-release box on GitHub to offer a build to everyone.
+#
+# Run by hand with a commit to publish an older build.
+
+name: Firmware (RP23U5XBB)
+
+permissions:
+  contents: write
+
+concurrency:
+  group: firmware-release
+
+on:
+  push:
+    branches: [ master ]
+    paths-ignore:
+      - '.github/**'
+      - 'scripts/**'
+      - '**.md'
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Commit on master to build
+        type: string
+        default: master
+
+env:
+  PICO_SDK_VERSION: 2.1.1
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit || github.sha }}
+          fetch-depth: 0
+          submodules: recursive
+
+      # The build stamp takes its branch names from git describe: give it the real ones, not a detached
+      # HEAD or the tag of an earlier release of the same commit.
+      - name: Name the branches
+        id: stamp
+        run: |
+          git tag -l 'fw-*' | xargs -r git tag -d
+          git checkout -B master
+          git -C grbl checkout -B srw/combined
+          echo "sha=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
+
+      - uses: carlosperate/arm-none-eabi-gcc-action@v1
+        with:
+          release: 14.2.Rel1
+
+      - name: Pico SDK
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq ninja-build
+          git clone -q --depth 1 -b "$PICO_SDK_VERSION" --recurse-submodules --shallow-submodules \
+            https://github.com/raspberrypi/pico-sdk.git "$RUNNER_TEMP/pico-sdk"
+          echo "PICO_SDK_PATH=$RUNNER_TEMP/pico-sdk" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: |
+          cmake -G Ninja -B build -DCMAKE_BUILD_TYPE=Release
+          ninja -C build
+
+      # The stamp in the image is what the board reports, so the release must say the same thing.
+      - name: Check the stamp
+        run: |
+          want="drv:master@${{ steps.stamp.outputs.sha }} "
+          grep -aqF "$want" build/grblHAL.bin || { echo "no '$want' in the image"; cat build/build_stamp/build_stamp.h; exit 1; }
+          cp build/grblHAL.uf2 "grblHAL-RP23U5XBB-${{ steps.stamp.outputs.sha }}.uf2"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grblHAL-elf-${{ steps.stamp.outputs.sha }}
+          path: build/grblHAL.elf
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.stamp.outputs.sha }}
+        run: |
+          prev=$(gh release list --limit 1 --json tagName --jq '.[0].tagName // ""')
+          prev=${prev#fw-}
+          {
+            echo "drv:master@$SHA"
+            echo
+            if [ -n "$prev" ] && git merge-base --is-ancestor "$prev" HEAD; then
+              echo "Changes since $prev:"
+              git log --format='- %s' "$prev..HEAD"
+            else
+              git log --format='- %s' -1
+            fi
+          } > notes.md
+          gh release create "fw-$SHA" --prerelease --target "$(git rev-parse HEAD)" \
+            --title "Firmware $SHA" --notes-file notes.md "grblHAL-RP23U5XBB-$SHA.uf2"
