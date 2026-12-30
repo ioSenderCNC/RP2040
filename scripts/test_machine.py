@@ -42,6 +42,9 @@ class MachineFile(unittest.TestCase):
         self.refused('board = RP23U5XB', "Did you mean 'RP23U5XBB'")
         self.refused('axes = 3', 'board is missing')
 
+    def test_board_without_its_plugin(self):
+        self.refused('board = FlexiHAL2350', 'FlexGPIO plugin')
+
     def test_misspelt_option(self):
         self.refused(RP23 + 'toolseter = yes', 'line 2', "Did you mean 'toolsetter'")
         self.refused(RP23 + 'DEFAULT_HOMING_ENABEL = 1', 'Did you mean DEFAULT_HOMING_ENABLE')

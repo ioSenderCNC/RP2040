@@ -144,6 +144,9 @@ OPTIONS = [
 ]
 
 BY_NAME = {o.name: o for _, group in OPTIONS for o in group}
+# Boards in driver.json that cannot be built from this source, and why.
+NOT_HERE = {'BOARD_FLEXIHAL2350': 'needs the FlexGPIO plugin, which is not part of this source'}
+
 BOARD_KEYS = ('board', 'processor-board')
 
 
@@ -169,10 +172,14 @@ def plain(text):
 
 def load_boards():
     with open(os.path.join(ROOT, 'driver.json'), encoding='utf-8') as f:
-        return [Board(b['name'], b['symbol'], b['caps'], b.get('symbols', {})) for b in json.load(f)['boards']]
+        return [Board(b['name'], b['symbol'], b['caps'], b.get('symbols', {}))
+                for b in json.load(f)['boards'] if b['symbol'] not in NOT_HERE]
 
 
 def find_board(text):
+    for symbol, why in NOT_HERE.items():
+        if plain(text) in (plain(symbol), plain(symbol[6:])):
+            raise Problem('the %s board %s' % (text, why))
     boards = load_boards()
     for b in boards:
         if plain(b.name) == plain(text):
