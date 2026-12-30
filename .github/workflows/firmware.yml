@@ -27,6 +27,8 @@ on:
       - '.vscode/**'
       - 'setup.ps1'
       - 'build.ps1'
+      - 'setup.sh'
+      - 'build.sh'
       - '**.md'
   workflow_dispatch:
     inputs:

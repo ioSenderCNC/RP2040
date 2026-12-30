@@ -211,7 +211,8 @@ if ($tc.OS -eq 'lin') {
     $need = @()
     if (-not (Test-Tool python3)) { $need += 'python3' }
     if (-not (Test-Tool xz)) { $need += 'xz' }
-    if ($need) { Stop-Setup "Install $($need -join ' and ') with your package manager, then run setup.ps1 again.`nOn Debian and Ubuntu: sudo apt install python3 xz-utils" }
+    if (-not (& /sbin/ldconfig -p | Select-String -SimpleMatch 'libusb-1.0.so.0' -Quiet)) { $need += 'libusb' }
+    if ($need) { Stop-Setup "Install $($need -join ' and ') with your package manager, then run setup.ps1 again.`nOn Debian and Ubuntu: sudo apt install python3 xz-utils libusb-1.0-0" }
 }
 if (-not (Test-Path (Join-Path $PSScriptRoot '.git'))) {
     Stop-Setup "This folder is a download, not a clone, so parts of the firmware are missing. Get it with:`n  git clone --recurse-submodules https://github.com/ioSenderV2/RP2040.git"

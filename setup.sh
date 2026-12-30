@@ -62,14 +62,16 @@ get_tools() {
     fi
     missing=
     for tool in curl tar $NEEDS; do have "$tool" || missing="$missing $tool"; done
+    # The Pico SDK's picotool needs it.
+    /sbin/ldconfig -p | grep -q libusb-1.0.so.0 || missing="$missing libusb"
     [ -n "$missing" ] || return 0
     say "Installing$missing"
     if have apt-get; then
-        packages=$(printf '%s' "$missing" | sed 's/ xz/ xz-utils/; s/ curl/ curl ca-certificates/')
+        packages=$(printf '%s' "$missing" | sed 's/ xz/ xz-utils/; s/ libusb/ libusb-1.0-0/; s/ curl/ curl ca-certificates/')
         as_root apt-get update -q
         as_root env DEBIAN_FRONTEND=noninteractive apt-get install -yq $packages
     elif have dnf; then
-        as_root dnf install -y $missing
+        as_root dnf install -y $(printf '%s' "$missing" | sed 's/ libusb/ libusb1/')
     else
         stop "Install these with your package manager, then run this again:$missing"
     fi
