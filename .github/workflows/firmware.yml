@@ -25,6 +25,7 @@ on:
       - '.github/**'
       - 'scripts/**'
       - '.vscode/**'
+      - '.claude/**'
       - 'setup.ps1'
       - 'build.ps1'
       - 'setup.sh'
