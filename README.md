@@ -43,7 +43,7 @@ powershell -ExecutionPolicy Bypass -File build.ps1 -Machine mymachine
 
 The build stops with the line number if an option is misspelt, the board cannot do it, or it needs another option. It remembers the machine, so from then on `build.ps1` by itself, or Ctrl+Shift+B, builds that one. The firmware goes in `build-mymachine/grblHAL.uf2`.
 
-Updates offered in ioSender are built from `cncbuild.ini`. Firmware carries the name of its machine file, and ioSender refuses to install one with another name, so on any other machine build your own update.
+Updates offered in ioSender are built from `cncbuild.ini`. On any other machine, build your own update instead of installing one from there. ioSender refuses firmware for a different controller board, but it cannot tell two machines with the same board apart.
 
 > [!NOTE]
 > The RP2350B_5X board uses a RP2350B processor, to build the firmware with Visual Studio Code choose the _pimoroni_pga2350_ board.

@@ -2,7 +2,7 @@
 #
 # One immutable release per build, tag fw-<short sha>. The body's first line is drv:<branch>@<short sha>,
 # which ioSender compares with the [BUILD:...] stamp in the board's own $I; the next lines name the oldest
-# ioSender the build works with and the machine file it was built from. One .uf2 asset.
+# ioSender the build works with and the controller it is for. One .uf2 asset.
 #
 # Pre-release on purpose: beta copies of ioSender look at pre-releases, released copies only at the latest
 # full release. Clear the pre-release box on GitHub to offer a build to everyone.
@@ -89,20 +89,20 @@ jobs:
           # From the image. Builds from before the stamp carried it all need 3.0.
           ios=$(grep -aoE ' ios:[0-9]+\.[0-9]+' build/grblHAL.bin | head -1) || true
           ios=${ios:- ios:3.0}
-          mch=$(grep -aoE ' mch:[A-Za-z0-9._-]+' build/grblHAL.bin | head -1) || true
+          day() { git log -1 --format=%cd --date=format:'%b %-d, %Y' "$1"; }
           prev=$(gh release list --limit 1 --json tagName --jq '.[0].tagName // ""')
           prev=${prev#fw-}
           {
             echo "drv:master@$SHA"
             echo "Needs ioSender ${ios# ios:} or later."
-            [ -z "$mch" ] || echo "Built for machine ${mch# mch:}."
+            echo "For the RP23U5XBB controller."
             echo
             if [ -n "$prev" ] && git merge-base --is-ancestor "$prev" HEAD; then
-              echo "Changes since $prev:"
+              echo "Changes since the firmware of $(day "$prev"):"
               git log --format='- %s' "$prev..HEAD"
             else
               git log --format='- %s' -1
             fi
           } > notes.md
           gh release create "fw-$SHA" --prerelease --target "$(git rev-parse HEAD)" \
-            --title "Firmware $SHA" --notes-file notes.md "grblHAL-RP23U5XBB-$SHA.uf2"
+            --title "Firmware of $(day HEAD) ($SHA)" --notes-file notes.md "grblHAL-RP23U5XBB-$SHA.uf2"

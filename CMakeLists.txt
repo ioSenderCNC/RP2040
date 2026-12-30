@@ -130,7 +130,6 @@ add_custom_target(build_stamp ALL
   -DOUT_FILE=${CMAKE_BINARY_DIR}/build_stamp/build_stamp.h
   -DDRV_DIR=${CMAKE_CURRENT_LIST_DIR}
   -DGRBL_DIR=${CMAKE_CURRENT_LIST_DIR}/grbl
-  -DMACHINE=${MACHINE}
   -P ${CMAKE_CURRENT_LIST_DIR}/scripts/gen_build_stamp.cmake
  BYPRODUCTS ${CMAKE_BINARY_DIR}/build_stamp/build_stamp.h
  COMMENT "Refreshing build_stamp.h"
