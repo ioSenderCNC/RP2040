@@ -484,6 +484,7 @@ def generate(name, out):
         raise Problem('there is no machines/%s.ini. There is: %s' % (name, ', '.join(have)))
     m = Machine(name, path)
     if m.problems:
+        m.problems.sort(key=lambda p: int((re.match(r'line (\d+)', p) or [0, 0])[1]))
         raise Problem('machines/%s.ini:\n  %s' % (name, '\n  '.join(m.problems)))
     os.makedirs(out, exist_ok=True)
     cmake = os.path.join(out, 'machine.cmake')
