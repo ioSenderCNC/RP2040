@@ -23,6 +23,9 @@ on:
     paths-ignore:
       - '.github/**'
       - 'scripts/**'
+      - '.vscode/**'
+      - 'setup.ps1'
+      - 'build.ps1'
       - '**.md'
   workflow_dispatch:
     inputs:
