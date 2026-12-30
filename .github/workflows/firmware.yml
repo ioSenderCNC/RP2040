@@ -34,9 +34,6 @@ on:
         type: string
         default: origin/master
 
-env:
-  PICO_SDK_VERSION: 2.1.1
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -57,23 +54,17 @@ jobs:
           git -C grbl checkout -B srw/combined
           echo "sha=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
 
-      - uses: carlosperate/arm-none-eabi-gcc-action@v1
-        with:
-          release: 14.2.Rel1
-
-      - name: Pico SDK
+      # The same scripts everybody else builds with. Commits from before they existed borrow today's;
+      # untracked files do not mark the build as dirty.
+      - name: Set up
         run: |
-          sudo apt-get update -q && sudo apt-get install -yq ninja-build
-          git clone -q --depth 1 -b "$PICO_SDK_VERSION" --recurse-submodules --shallow-submodules \
-            https://github.com/raspberrypi/pico-sdk.git "$RUNNER_TEMP/pico-sdk"
-          # SDK 2.1.1's pioasm leaves these out, and a current g++ stops on it.
-          sed -i '1i #include <cstdint>' "$RUNNER_TEMP"/pico-sdk/tools/pioasm/{output_format,pio_types}.h
-          echo "PICO_SDK_PATH=$RUNNER_TEMP/pico-sdk" >> "$GITHUB_ENV"
+          for f in setup.ps1 build.ps1 scripts/toolchain.ps1; do
+            [ -e "$f" ] || git show "$GITHUB_SHA:$f" > "$f"
+          done
+          pwsh ./setup.ps1 -NoVSCode
 
       - name: Build
-        run: |
-          cmake -G Ninja -B build -DCMAKE_BUILD_TYPE=Release
-          ninja -C build
+        run: pwsh ./build.ps1
 
       # The stamp in the image is what the board reports, so the release must say the same thing.
       - name: Check the stamp
