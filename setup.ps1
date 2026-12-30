@@ -181,6 +181,7 @@ function Install-VSCode {
 
 function Install-Extensions($code) {
     $want = (Get-Content (Join-Path $PSScriptRoot '.vscode/extensions.json') -Raw | ConvertFrom-Json).recommendations
+    $env:NODE_NO_WARNINGS = '1'
     $have = @(& $code --list-extensions)
     foreach ($e in $want) {
         $what = 'Installing'; if ($have -contains $e) { $what = 'Checking for updates to' }
