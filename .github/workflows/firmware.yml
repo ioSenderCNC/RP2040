@@ -55,12 +55,12 @@ jobs:
           git -C grbl checkout -B srw/combined
           echo "sha=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
 
-      # The same scripts everybody else builds with. Commits from before they existed borrow today's;
-      # untracked files do not mark the build as dirty.
+      # The same scripts everybody else builds with. Commits from before they existed borrow the first
+      # version, which read my_machine.h; untracked files do not mark the build as dirty.
       - name: Set up
         run: |
           for f in setup.ps1 build.ps1 scripts/toolchain.ps1; do
-            [ -e "$f" ] || git show "$GITHUB_SHA:$f" > "$f"
+            [ -e "$f" ] || git show "62fef52:$f" > "$f"
           done
           pwsh ./setup.ps1 -NoVSCode
 

@@ -29,6 +29,7 @@ build-*/
 
 # The machine build.ps1 built last
 machines/.selected
+__pycache__/
 
 #
 # =========================
