@@ -373,7 +373,7 @@ static void packetHandler (uint8_t type, uint16_t channel, uint8_t *packet, uint
                             mtu = rfcomm_event_channel_opened_get_max_frame_size(packet);
                             session.channel = rfcomm_event_channel_opened_get_rfcomm_cid(packet);
                             session.linestate.dtr = On;
-				            session.linestate.dsr = hal.stream.type != StreamType_MPG;
+				            session.linestate.dsr = !hal.stream.state.is_mpg;
 
  //                           if(session.stream && session.stream->on_linestate_changed)
  //                               session.stream->on_linestate_changed(session.linestate);
@@ -410,7 +410,7 @@ static void packetHandler (uint8_t type, uint16_t channel, uint8_t *packet, uint
                         stream_disconnect(stream);
                         stream = session.stream = NULL;
                         bt_stream.flags.claimed = Off;
-                    } else if(hal.stream.type == StreamType_MPG && hal.stream.read == session.stream->read)
+                    } else if(hal.stream.state.is_mpg && hal.stream.read == session.stream->read)
                         stream_mpg_enable(false);    
                  
  //                   if(session.stream && session.stream->on_linestate_changed)
