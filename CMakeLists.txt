@@ -15,18 +15,24 @@ endif()
 cmake_minimum_required(VERSION 3.13)
 
 option(ADD_HPGL "Add HPGL plugin" OFF)
- # Note: WiFi and Ethernet cannot be enabled at the same time!
-option(ADD_WIFI "Add WiFi networking" OFF)
-option(ADD_ETHERNET "Add Ethernet networking" ON) # CNCBuild RP23U5XBB: telnet is the production transport - USB stays unplugged except for flashing (see CNCBuild wiring/cabinet-power-and-grounding.md, 'USB is a ground path')
-option(ADD_BLUETOOTH "Add Bluetooth" OFF)
-# Set LWIP_DIR below to the root path of lwIP sources when the following is set ON!
-option(ADD_mDNS "Add mDNS service" ON) # T41U5XBB parity (MDNS_ENABLE=1 there); needs the GRBL_BUILD shim below to compile against the srw/combined core
-option(ADD_MQTT "Add MQTT client API" OFF)
-#
-option(AddMyPlugin "Add my_plugin.c to build" OFF)
 
-# Select the correct board in VSCode, the following line will be updated accordingly
-set(PICO_BOARD pimoroni_pga2350 CACHE STRING "Board type")
+# The board and all options come from one file, machines/<name>.ini. build.ps1 -Machine <name> picks it;
+# so does -DMACHINE=<name>. machine.py checks it and writes machine.h, which every source file gets, and
+# machine.cmake, which sets PICO_BOARD and the ADD_ options used below.
+set(MACHINE cncbuild CACHE STRING "Machine file in the machines folder")
+set(MACHINE_DIR ${CMAKE_BINARY_DIR}/machine)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+execute_process(COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_LIST_DIR}/scripts/machine.py
+                generate ${MACHINE} --out ${MACHINE_DIR}
+                RESULT_VARIABLE machine_result ERROR_VARIABLE machine_error OUTPUT_VARIABLE machine_output)
+if(NOT machine_result EQUAL 0)
+    message(FATAL_ERROR "${machine_output}${machine_error}")
+endif()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+             ${CMAKE_CURRENT_LIST_DIR}/machines/${MACHINE}.ini
+             ${CMAKE_CURRENT_LIST_DIR}/scripts/machine.py
+             ${CMAKE_CURRENT_LIST_DIR}/driver.json)
+include(${MACHINE_DIR}/machine.cmake)
 
 include(pico_sdk_import.cmake)
 
@@ -142,65 +148,9 @@ endif()
 target_compile_definitions(grblHAL PUBLIC RP2040)
 target_compile_definitions(grblHAL PUBLIC NEW_FATFS)
 
-# CNCBuild RP23U5XBB: four HBT57112C drives at 2000 pulses/rev on 1605 screws (5 mm lead,
-# direct) -> 400 steps/mm. Machine config mirrors the T41U5XBB build (iMXRT1062
-# grblHAL_Teensy4/src/my_machine.h, SRW block) per the operator 2026-11-28: mechanically the
-# same machine except the ballscrews (steps/mm) and Z travel 300 -> 400 mm. Y is GANGED with
-# auto-square (Y2 on the M3/A output with its own limit switch), so N_AXIS drops to 3 and the
-# former independent-A bench arrangement is retired - shuttle-cycle.nc's A words will now
-# error. Ganging itself (Y_GANGED/Y_AUTO_SQUARE) is set in my_machine.h, which the driver
-# TUs that consume it do see. These are compile definitions, not my_machine.h entries,
-# because the core never includes my_machine.h - a definition there would size the core's
-# axis arrays differently from the driver's.
-target_compile_definitions(grblHAL PUBLIC N_AXIS=3)
-target_compile_definitions(grblHAL PUBLIC DEFAULT_X_STEPS_PER_MM=400.0f)
-target_compile_definitions(grblHAL PUBLIC DEFAULT_Y_STEPS_PER_MM=400.0f)
-target_compile_definitions(grblHAL PUBLIC DEFAULT_Z_STEPS_PER_MM=400.0f)
-target_compile_definitions(grblHAL PUBLIC DEFAULT_X_MAX_TRAVEL=1000.0f)
-target_compile_definitions(grblHAL PUBLIC DEFAULT_Y_MAX_TRAVEL=1000.0f)
-target_compile_definitions(grblHAL PUBLIC DEFAULT_Z_MAX_TRAVEL=400.0f)
-# Max rate (mm/min) and acceleration (mm/sec^2), copied from the Mega V's live config per the
-# operator (same HBT57112C motors). WITHOUT these the grbl floor is 500 mm/min + 10 mm/sec^2 (a
-# crawl), and every NVS-fingerprint change (e.g. the N_AXIS 4->3 one) resets the axis group back
-# to that floor - which is exactly what made a jog creep. Baking them in means a reset or $RST=$
-# lands on a usable machine. AGGRESSIVE starting point only: 16510 mm/min on a 5 mm ballscrew is
-# 3302 RPM, so expect to bring these down if the drives fault - the shuttle-cycle current reading
-# is the arbiter. Ganged Y2 (M3 output) follows Y's values; no A axis at N_AXIS=3.
-target_compile_definitions(grblHAL PUBLIC DEFAULT_X_MAX_RATE=16510.0f)
-target_compile_definitions(grblHAL PUBLIC DEFAULT_Y_MAX_RATE=16510.0f)
-target_compile_definitions(grblHAL PUBLIC DEFAULT_Z_MAX_RATE=4570.0f)
-target_compile_definitions(grblHAL PUBLIC DEFAULT_X_ACCELERATION=500.0f)
-target_compile_definitions(grblHAL PUBLIC DEFAULT_Y_ACCELERATION=500.0f)
-target_compile_definitions(grblHAL PUBLIC DEFAULT_Z_ACCELERATION=300.0f)
-# Bench homing (operator, 2026-11-28): NO limit switches wired, so $H must never move.
-# Manual homing with no cycles defined + force-set-origin makes $H declare the CURRENT
-# position machine 0,0,0 (mc_homing_cycle takes the manual branch in motion_control.c when
-# every cycle mask is empty), and soft limits then bound jogging to the $130-$132 travel
-# from that declared zero - jog NEGATIVE from home, standard grbl machine space. Defaults
-# land as $22=43, $44/$45/$46=0, $20=1, $21=0 on a settings reset. When real switches go
-# in, restore the cycle masks (Z then X+Y) and drop force-set-origin/manual.
-target_compile_definitions(grblHAL PUBLIC DEFAULT_HOMING_ENABLE=1)
-target_compile_definitions(grblHAL PUBLIC DEFAULT_HOMING_ALLOW_MANUAL=1)
-target_compile_definitions(grblHAL PUBLIC DEFAULT_HOMING_FORCE_SET_ORIGIN=1)
-target_compile_definitions(grblHAL PUBLIC DEFAULT_HOMING_SINGLE_AXIS_COMMANDS=1)
-target_compile_definitions(grblHAL PUBLIC DEFAULT_HOMING_CYCLE_0=0)
-target_compile_definitions(grblHAL PUBLIC DEFAULT_HOMING_CYCLE_1=0)
-target_compile_definitions(grblHAL PUBLIC DEFAULT_HOMING_CYCLE_2=0)
-target_compile_definitions(grblHAL PUBLIC DEFAULT_SOFT_LIMIT_ENABLE=1)
-# $40=1: clamp jog commands to the soft-limit envelope instead of REFUSING any jog whose
-# target overshoots (grbl's default, error:15). Without it a continuous/relative jog toward a
-# limit - e.g. ioSender's jog-to-extent, or G91 Z400 near the top - is rejected outright and
-# the axis doesn't move at all; with it the jog runs to the boundary and stops. Verified on
-# hardware 2026-11-28 (Z+ clamped to 0 instead of error:15).
-target_compile_definitions(grblHAL PUBLIC DEFAULT_JOG_LIMIT_ENABLE=1)
-# T41U5XBB parity, core-affecting symbols (consumed by core TUs, so they must be compile
-# definitions): expressions + rotation for the macro ATC workflow, $675 default = fail M6
-# when tc.macro is missing (the old packed DEFAULT_MACRO_ATC_OPTIONS=2; srw/combined core
-# split it into per-flag defaults), littlefs as root-if-no-SD with YModem (=2).
-target_compile_definitions(grblHAL PUBLIC NGC_EXPRESSIONS_ENABLE=1)
-target_compile_definitions(grblHAL PUBLIC ROTATION_ENABLE=1)
-target_compile_definitions(grblHAL PUBLIC DEFAULT_MACRO_ATC_ERROR_NO_MACRO=1)
-target_compile_definitions(grblHAL PUBLIC LITTLEFS_ENABLE=2)
+# After the build's own -D symbols and ahead of everything else, in every source file.
+target_compile_options(grblHAL PRIVATE "$<$<COMPILE_LANGUAGE:C,CXX>:SHELL:-include \"${MACHINE_DIR}/machine.h\">")
+
 # Plugin-compat shims: upstream Plugin_networking (mDNS TXT records in wiznet/enet.c)
 # still prints GRBL_BUILD and GRBL_VERSION, which the srw/combined core deleted. The
 # records are informational only, nothing parses them: build=0 reads as "unversioned",
@@ -346,11 +296,6 @@ target_link_libraries(grblHAL PRIVATE
 pico_add_extra_outputs(grblHAL)
 
 unset(PICO_BOARD CACHE)
-unset(ADD_WIFI CACHE)
-unset(ADD_ETHERNET CACHE)
-unset(ADD_BLUETOOTH CACHE)
 unset(ADD_HPGL CACHE)
-unset(ADD_mDNS CACHE)
-unset(AddMyPlugin CACHE)
 #target_compile_options(grblHAL PRIVATE -Og)
 #add_compile_options("$<$<CONFIG:Debug>:-Og>")

@@ -1,24 +1,44 @@
 <#
 .SYNOPSIS
-    Builds the firmware into build/grblHAL.uf2. Run setup.ps1 once first.
+    Builds the firmware. Run setup.ps1 once first.
 
 .DESCRIPTION
       Windows:      powershell -ExecutionPolicy Bypass -File build.ps1
       macOS/Linux:  pwsh ./build.ps1
 
-    The board and the options come from CMakeLists.txt and my_machine.h.
+    The board and the options come from one file for each machine, machines/<name>.ini. To build for
+    your own machine:
+
+      build.ps1 -Boards                              lists the boards
+      build.ps1 -New mymachine -Board "PicoCNC"      writes machines/mymachine.ini: edit it
+      build.ps1 -Machine mymachine                   builds it
+
+    It remembers the machine, so after that build.ps1 alone, or Ctrl+Shift+B in VS Code, will do. The
+    firmware is build/grblHAL.uf2 for the cncbuild machine and build-<name>/grblHAL.uf2 for any other.
+
+.PARAMETER Machine
+    The machine to build for. Without it, the one from last time; at first, cncbuild.
+
+.PARAMETER New
+    Writes a machine file with every option the board has, and builds nothing.
+
+.PARAMETER Board
+    The board for -New.
+
+.PARAMETER Boards
+    Lists the boards.
 
 .PARAMETER Clean
     Delete the build folder first and build everything again.
 #>
 [CmdletBinding()]
-param([switch]$Clean)
+param([string]$Machine, [string]$New, [string]$Board, [switch]$Boards, [switch]$Clean)
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'scripts/toolchain.ps1')
 $tc = Get-Toolchain
-$build = "$PSScriptRoot/build" -replace '\\', '/'
 $source = $PSScriptRoot -replace '\\', '/'
+$machinePy = "$source/scripts/machine.py"
 
 $missing = @(Get-MissingTools $tc)
 if ($missing) {
@@ -26,6 +46,31 @@ if ($missing) {
     Write-Host 'Run setup.ps1 first.' -ForegroundColor Yellow
     exit 1
 }
+
+if ($Boards) { & $tc.Python $machinePy boards; exit $LASTEXITCODE }
+if ($New) {
+    if (-not $Board) { Write-Host 'Say which board as well: -Board "name". The boards are:'; & $tc.Python $machinePy boards; exit 1 }
+    & $tc.Python $machinePy new $New --board $Board
+    if ($LASTEXITCODE -eq 0) { Write-Host "Then build it with  build.ps1 -Machine $New" }
+    exit $LASTEXITCODE
+}
+
+$remembered = "$source/machines/.selected"
+if (-not $Machine) {
+    $Machine = 'cncbuild'
+    if (Test-Path $remembered) { $Machine = [IO.File]::ReadAllText($remembered).Trim() }
+}
+# Each machine has its own folder, so changing over does not build everything again, and build/, where
+# ioSender on a development PC looks for new firmware, only ever holds the cncbuild one.
+$build = "$source/build-$Machine"
+if ($Machine -eq 'cncbuild') { $build = "$source/build" }
+Write-Host "Machine: $Machine (machines/$Machine.ini)" -ForegroundColor Cyan
+
+# CMake does this too; doing it first gives a plain message when something in the file is wrong.
+& $tc.Python $machinePy generate $Machine --out "$build/machine"
+if ($LASTEXITCODE -eq 3) { $Clean = $true }
+elseif ($LASTEXITCODE -ne 0) { exit 1 }
+[IO.File]::WriteAllText($remembered, "$Machine`n")
 
 # A build folder made with other tools, or copied from elsewhere, cannot be reused.
 $cache = "$build/CMakeCache.txt"
@@ -45,8 +90,9 @@ $clock = [Diagnostics.Stopwatch]::StartNew()
 
 $configure = @(
     '-S', $source, '-B', $build, '-G', 'Ninja', '-Wno-dev'
+    "-DMACHINE=$Machine"
     '-DCMAKE_BUILD_TYPE=Release'
-    "-DCMAKE_MAKE_PROGRAM=$($tc.Ninja -replace '\\', '/')"
+    "-DCMAKE_MAKE_PROGRAM:FILEPATH=$($tc.Ninja -replace '\\', '/')"
     "-Dpicotool_DIR=$($tc.Picotool -replace '\\', '/')"
     "-Dpioasm_DIR=$($tc.Pioasm -replace '\\', '/')"
 )
