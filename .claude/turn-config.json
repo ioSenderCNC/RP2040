@@ -54,7 +54,7 @@
     "   please check X\". The turn ends here.",
     "",
     "THIS REPO'S SHAPE:",
-    "- grblHAL RP2040/RP2350 driver fork (stevenrwood/RP2040, upstream grblHAL/RP2040). The board and",
+    "- grblHAL RP2040/RP2350 driver fork (ioSenderV2/RP2040, upstream grblHAL/RP2040). The board and",
     "  feature selection live in CMakeLists.txt (PICO_BOARD, ADD_* options) and my_machine.h.",
     "- Core and plugins are git submodules pinned by this repo; know which repo you are editing",
     "  before you edit it.",
