@@ -1,7 +1,7 @@
 #!/bin/sh
 # Sets up a Mac, Linux computer or Raspberry Pi (64-bit) to build this firmware. Two ways to run it:
 #
-#   curl -fsSL https://raw.githubusercontent.com/ioSenderV2/RP2040/HEAD/setup.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/ioSenderCNC/RP2040/HEAD/setup.sh | sh
 #       gets the source into RP2040 in your home folder, then sets up
 #   ./setup.sh
 #       in a clone, now or any time later, to pick up newer tools
@@ -89,7 +89,7 @@ get_source() {
         stop "$folder is already there and is not a clone. Move it, then run this again."
     else
         say "Getting the source into $folder"
-        git clone -q ${GRBLHAL_BRANCH:+-b "$GRBLHAL_BRANCH"} "https://github.com/ioSenderV2/$REPO.git" "$folder"
+        git clone -q ${GRBLHAL_BRANCH:+-b "$GRBLHAL_BRANCH"} "https://github.com/ioSenderCNC/$REPO.git" "$folder"
     fi
 }
 

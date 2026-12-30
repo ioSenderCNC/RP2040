@@ -12,7 +12,7 @@
 
     Without a clone, on Windows, this gets the source into RP2040 in your home folder and then sets up:
 
-      powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/ioSenderV2/RP2040/HEAD/setup.ps1 | iex"
+      powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/ioSenderCNC/RP2040/HEAD/setup.ps1 | iex"
 
     Installs VS Code with the extensions this project recommends, and puts the compiler, CMake, Ninja,
     the Raspberry Pi Pico SDK and its tools in the .pico-sdk folder in your home folder. Nothing is added
@@ -48,7 +48,7 @@ if (-not $PSScriptRoot) {
         else {
             Write-Host "==> Getting the source into $folder" -ForegroundColor Cyan
             $branch = @(); if ($env:GRBLHAL_BRANCH) { $branch = '-b', $env:GRBLHAL_BRANCH }
-            & git clone -q @branch "https://github.com/ioSenderV2/$repo.git" $folder
+            & git clone -q @branch "https://github.com/ioSenderCNC/$repo.git" $folder
             if ($LASTEXITCODE -ne 0) { throw 'Could not get the source. The reason is above.' }
         }
         $more = @(); if ($NoVSCode) { $more = @('-NoVSCode') }
@@ -216,7 +216,7 @@ if ($tc.OS -eq 'lin') {
     if ($need) { Stop-Setup "Install $($need -join ' and ') with your package manager, then run setup.ps1 again.`nOn Debian and Ubuntu: sudo apt install python3 xz-utils libusb-1.0-0" }
 }
 if (-not (Test-Path (Join-Path $PSScriptRoot '.git'))) {
-    Stop-Setup "This folder is a download, not a clone, so parts of the firmware are missing. Get it with:`n  git clone --recurse-submodules https://github.com/ioSenderV2/RP2040.git"
+    Stop-Setup "This folder is a download, not a clone, so parts of the firmware are missing. Get it with:`n  git clone --recurse-submodules https://github.com/ioSenderCNC/RP2040.git"
 }
 
 # --- the rest of the firmware source ---------------------------------------------------------------

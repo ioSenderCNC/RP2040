@@ -11,13 +11,13 @@ This is the ioSender build of the grblHAL driver. As it stands it builds the fir
    Windows, in a Command Prompt or PowerShell window:
 
    ```
-   powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/ioSenderV2/RP2040/HEAD/setup.ps1 | iex"
+   powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/ioSenderCNC/RP2040/HEAD/setup.ps1 | iex"
    ```
 
    macOS, Linux and Raspberry Pi (64-bit system), in a terminal:
 
    ```
-   curl -fsSL https://raw.githubusercontent.com/ioSenderV2/RP2040/HEAD/setup.sh | sh
+   curl -fsSL https://raw.githubusercontent.com/ioSenderCNC/RP2040/HEAD/setup.sh | sh
    ```
 
 2. Build. Open the folder in VS Code and press Ctrl+Shift+B (Cmd+Shift+B on a Mac), or run this in the folder:

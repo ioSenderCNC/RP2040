@@ -29,6 +29,7 @@ on:
       - 'build.ps1'
       - 'setup.sh'
       - 'build.sh'
+      - '.gitmodules'     # addresses only: a newer part changes its folder's commit too
       - '**.md'
   workflow_dispatch:
     inputs:
