@@ -7,7 +7,8 @@
 # Pre-release on purpose: beta copies of ioSender look at pre-releases, released copies only at the latest
 # full release. Clear the pre-release box on GitHub to offer a build to everyone.
 #
-# Run by hand with a commit to publish an older build.
+# Run by hand with a commit to build an older one. GitHub refuses to publish a commit whose copy of this
+# file differs from master's; the run then fails at Publish, and the .uf2 is in its artifacts.
 
 name: Firmware (RP23U5XBB)
 
@@ -75,8 +76,10 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: grblHAL-elf-${{ steps.stamp.outputs.sha }}
-          path: build/grblHAL.elf
+          name: grblHAL-${{ steps.stamp.outputs.sha }}
+          path: |
+            build/grblHAL.elf
+            build/grblHAL.uf2
 
       - name: Publish
         env:
