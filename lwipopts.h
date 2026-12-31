@@ -50,6 +50,12 @@
 #define LWIP_UDP                    1
 #define LWIP_DNS                    1
 #define LWIP_TCP_KEEPALIVE          1
+// Only one Telnet client can connect at a time, so a client that vanished without closing (its network
+// cable pulled) keeps everyone out until keepalive gives up on it. lwIP's own defaults take over two
+// hours; these take about 15 seconds. A client that is only idle answers the probes and stays connected.
+#define TCP_KEEPIDLE_DEFAULT        10000UL // ms of silence before the first probe
+#define TCP_KEEPINTVL_DEFAULT       1000UL  // ms between probes
+#define TCP_KEEPCNT_DEFAULT         5U      // unanswered probes before the connection is dropped
 #define LWIP_NETIF_TX_SINGLE_PBUF   1
 #define DHCP_DOES_ARP_CHECK         0
 #define LWIP_DHCP_DOES_ACD_CHECK    0
