@@ -70,6 +70,23 @@
 #endif
 #endif
 
+// Default network names ($300 and friends), so two controllers on one network can be told apart.
+// Letters, digits and dashes only: an underscore is not valid in a hostname.
+#if RP_MCU == 2350
+#define MCU_HOSTNAME "RP23-grblHAL"
+#else
+#define MCU_HOSTNAME "RP2040-grblHAL"
+#endif
+#ifndef NETWORK_HOSTNAME
+#define NETWORK_HOSTNAME MCU_HOSTNAME
+#endif
+#ifndef NETWORK_STA_HOSTNAME
+#define NETWORK_STA_HOSTNAME MCU_HOSTNAME
+#endif
+#ifndef NETWORK_AP_HOSTNAME
+#define NETWORK_AP_HOSTNAME MCU_HOSTNAME "-AP"
+#endif
+
 #include "grbl/driver_opts.h"
 
 #if ETHERNET_ENABLE && WIFI_ENABLE
